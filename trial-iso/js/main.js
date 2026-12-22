@@ -22,7 +22,7 @@ let world, fx, hero, beast, squad = [], bears = [], playing = false, ended = fal
 const Q = { pr: Math.min(devicePixelRatio || 1, mobile ? 1.7 : 1.5), den: 1, ema: 16, wait: 0 }; Q.max = Q.pr;
 function resize() {
   const w = innerWidth || 1, h = innerHeight || 1, port = w < h; renderer.setPixelRatio(Q.pr); renderer.setSize(w, h, false); post.size(Math.round(w * Q.pr), Math.round(h * Q.pr));
-  cam.aspect = w / h; cam.updateProjectionMatrix(); view.base = port ? 95 : h < 460 ? 68 : 85; flora.uL.value.set(port ? 40 : 66 * Math.max(1, w / h / 1.8), port ? 62 : 56);
+  cam.aspect = w / h; cam.updateProjectionMatrix(); view.base = port ? 86 : h < 460 ? 61 : 76; flora.uL.value.set(port ? 40 : 66 * Math.max(1, w / h / 1.8), port ? 62 : 56);
 }
 addEventListener('resize', resize);
 function tune(ms) { // drop resolution and plant density when frames run long
@@ -32,7 +32,7 @@ function tune(ms) { // drop resolution and plant density when frames run long
 
 // ---------- input: click or tap the ground to walk, a monster to fight ----------
 const inp = { x: 0, y: 0, keys: new Set(), atk: false, want: null, wantT: 0 }, nav = { path: [], tgt: null, hold: 0, re: 0, sx: 0, sy: 0 };
-const view = { zoom: 1, base: 85, at: V(), d: 85, shakeT: 0, pitch: .76 };
+const view = { zoom: 1, base: 76, at: V(), d: 76, shakeT: 0, pitch: .76 };
 const press = n => { inp.want = n; inp.wantT = .4; };
 const ray = new T.Raycaster(), _p = V(), _q = V();
 function ground(sx, sy) { ray.setFromCamera({ x: sx / innerWidth * 2 - 1, y: 1 - sy / innerHeight * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction; let y = S.pos.y; for (let i = 0; i < 6; i++) { _q.copy(d).multiplyScalar((y - o.y) / d.y).add(o); y = H(_q.x, _q.z); } return _q; }
