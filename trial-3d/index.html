@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ทุ่งรวงทอง ฉากทดลอง 3D</title>
+<meta name="claude:search" content="ฉากทดลองเกมกําลังภายในแบบ 3D เล่นในเบราว์เซอร์ บังคับจอมยุทธ์ชุดขาวฟ้าเดินผ่านทุ่งรวงข้าวสีทอง สู้กับโจรและพยัคฆ์ศิลา ใช้ท่าคลื่นกระบี่ หมื่นกระบี่ และมังกรหยก A 3D third-person wuxia action game demo with golden fields, misty karst peaks and big sword skills, playable by touch or keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=Noto+Sans+Thai:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="ฉากเกม 3 มิติ"></canvas>
+<div id="nums" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="me">
+    <div id="crest"><svg viewBox="0 0 40 40"><path d="M20 3 L23 24 L20 30 L17 24Z M12 26h16l-3 3h-10Z M18.6 30h2.8v7h-2.8Z"/></svg></div>
+    <div id="bars"><b>จอมยุทธ์หมอกหลิว</b><div class="bar hp"><i id="hp"></i><span id="hpT"></span></div><div class="bar qi"><i id="qi"></i></div></div>
+  </div>
+  <div id="foe" hidden><b id="foeN"></b><div class="bar boss"><u id="foeL"></u><i id="foeH"></i></div></div>
+  <div id="side">
+    <canvas id="map" width="176" height="176"></canvas>
+    <div id="opts"><button id="auto" aria-pressed="false">ออโต้</button><button id="snd" aria-pressed="true">เสียง</button></div>
+  </div>
+  <p id="quest"></p>
+  <div id="combo" hidden><b></b>คอมโบ</div>
+  <div id="stick"><i></i></div>
+  <div id="pad">
+    <button id="bAtk" class="k big" aria-label="โจมตี"><svg viewBox="0 0 48 48"><path d="M39 5 L43 9 L21 31 L16 32 L17 27Z M11 27 l10 10 -3 2 -3-3 -6 6 -4-4 6-6 -3-3Z"/></svg></button>
+    <button id="b1" class="k" aria-label="คลื่นจันทร์เสี้ยว"><svg viewBox="0 0 48 48"><path d="M8 34 C10 14 28 5 42 10 C30 12 20 20 19 40 C16 34 12 33 8 34Z"/><path d="M27 38 C28 28 34 21 43 19 C37 25 34 31 34 40Z" opacity=".6"/></svg><s></s><em></em></button>
+    <button id="b2" class="k" aria-label="หมื่นกระบี่"><svg viewBox="0 0 48 48"><path d="M24 44 L20 34 V10 L24 3 L28 10 V34Z M17 12h14v3h-14Z"/><path d="M11 40 L8 32 V16 L11 10 L14 16 V32Z M37 40 L34 32 V16 L37 10 L40 16 V32Z" opacity=".65"/></svg><s></s><em></em></button>
+    <button id="b3" class="k" aria-label="มังกรหยก"><svg viewBox="0 0 48 48"><path d="M7 20 C10 9 24 5 33 11 L40 6 L38 14 L44 19 L35 21 C33 25 27 25 25 22 C17 20 14 27 20 30 C30 33 36 36 33 44 C31 38 24 38 17 37 C7 35 5 27 7 20Z"/><circle cx="33" cy="15.5" r="1.8" fill="#0b2b29"/></svg><s></s><em></em></button>
+    <button id="bDash" class="k sm" aria-label="พุ่งตัว"><svg viewBox="0 0 48 48"><path d="M5 15h18v4H5Z M3 23h16v4H3Z M8 31h15v4H8Z M25 9 L44 25 L25 41 L30 25Z"/></svg><s></s></button>
+    <button id="bJump" class="k sm" aria-label="เหินตัว"><svg viewBox="0 0 48 48"><path d="M24 5 L39 23 H30 V33 H18 V23 H9Z M12 38 h24 v4 h-24Z"/></svg></button>
+  </div>
+</div>
+
+<div id="title">
+  <h1>ทุ่งรวงทอง</h1>
+  <p>ฉากทดลอง 3D ของ Project Wuxia</p>
+  <button id="go" disabled><i id="load"></i><span id="goT">กําลังสร้างฉาก</span></button>
+  <p id="how"></p>
+</div>
+<div id="end" hidden><h2 id="endT"></h2><p id="endP"></p><div><button id="again">เล่นใหม่ตั้งแต่ต้น</button><button id="boss">สู้บอสอีกครั้ง</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
