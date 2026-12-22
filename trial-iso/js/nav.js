@@ -1,0 +1,15 @@
+// Click-to-move path finding on a half-metre grid
+import { obstacles } from './world.js';
+const W = 104, D = 146, X0 = -26, Z0 = -34, S = .5; const grid = new Uint8Array(W * D);
+export function buildNav() { grid.fill(0); for (const o of obstacles) { const r = o.r + .36; for (let j = Math.max(0, Math.floor((o.z - r - Z0) / S)); j <= Math.min(D - 1, (o.z + r - Z0) / S); j++) for (let i = Math.max(0, Math.floor((o.x - r - X0) / S)); i <= Math.min(W - 1, (o.x + r - X0) / S); i++) if (Math.hypot(X0 + (i + .5) * S - o.x, Z0 + (j + .5) * S - o.z) < r) grid[j * W + i] = 1; } }
+const cell = (x, z) => [Math.max(0, Math.min(W - 1, Math.floor((x - X0) / S))), Math.max(0, Math.min(D - 1, Math.floor((z - Z0) / S)))];
+const free = (i, j) => i >= 0 && j >= 0 && i < W && j < D && !grid[j * W + i];
+function open(i, j) { if (free(i, j)) return [i, j]; for (let r = 1; r < 14; r++) { let b = null, q = 1e9; for (let a = -r; a <= r; a++) for (const [x, y] of [[a, -r], [a, r], [-r, a], [r, a]]) if (free(i + x, j + y) && x * x + y * y < q) { q = x * x + y * y; b = [i + x, j + y]; } if (b) return b; } return null; }
+export function clear(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .22); for (let k = 0; k <= n; k++) { const [i, j] = cell(ax + (bx - ax) * k / n, az + (bz - az) * k / n); if (grid[j * W + i]) return false; } return true; }
+export function findPath(ax, az, bx, bz) {
+  if (clear(ax, az, bx, bz)) return [[bx, bz]]; const a = open(...cell(ax, az)), b = open(...cell(bx, bz)); if (!a || !b) return []; const s = a[1] * W + a[0], e = b[1] * W + b[0], g = new Float32Array(W * D).fill(1e9), from = new Int32Array(W * D).fill(-1), heap = []; g[s] = 0;
+  const push = (f, n) => { let i = heap.push([f, n]) - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
+  const h = n => Math.hypot(n % W - b[0], (n / W | 0) - b[1]); push(h(s), s); while (heap.length) { const [f, n] = pop(); if (n === e) break; if (f > g[n] + h(n) + .001) continue; const i = n % W, j = n / W | 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { if (!x && !y || !free(i + x, j + y) || x && y && (!free(i + x, j) || !free(i, j + y))) continue; const m = (j + y) * W + i + x, c = g[n] + (x && y ? 1.414 : 1); if (c < g[m]) { g[m] = c; from[m] = n; push(c + h(m), m); } } }
+  if (from[e] < 0 && e !== s) return []; const pts = []; for (let n = e; n >= 0; n = from[n]) pts.unshift([X0 + (n % W + .5) * S, Z0 + ((n / W | 0) + .5) * S]); if (free(...cell(bx, bz))) pts.push([bx, bz]);
+  const out = []; let c = [ax, az], i = 0; while (i < pts.length) { let k = pts.length - 1; while (k > i && !clear(c[0], c[1], pts[k][0], pts[k][1])) k--; out.push(c = pts[k]); i = k + 1; } return out;
+}

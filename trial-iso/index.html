@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ทุ่งรวงทอง มุมเฉียง</title>
+<meta name="claude:search" content="ฉากทดลองเกมกําลังภายในมุมกล้องเฉียงจากด้านบนแบบเกม MMO คลิกเพื่อเดินผ่านทุ่งข้าวทอง ศาลา ลําธาร และหมู่บ้านใบไม้เปลี่ยนสี สู้หมูป่า โจร และพยัคฆ์ศิลาด้วยแปดวิชา An isometric click-to-move wuxia action RPG demo with a painterly map, 3D characters and eight glowing sword skills.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=Noto+Sans+Thai:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="ฉากเกมมุมเฉียง"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="nums" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="me">
+    <div id="bars"><div class="bar hp"><i id="hp"></i><span id="hpT"></span></div><div class="bar mp"><i id="mp"></i><span id="mpT"></span></div></div>
+    <canvas id="face" width="200" height="200"></canvas>
+  </div>
+  <div id="foe" hidden><b id="foeN"></b><div class="bar boss"><u id="foeL"></u><i id="foeH"></i></div></div>
+  <div id="side"><div id="mapBox"><canvas id="map" width="400" height="336"></canvas></div><div id="opts"><button id="auto" aria-pressed="false">ออโต้</button><button id="snd" aria-pressed="true">เสียง</button></div></div>
+  <p id="quest"></p>
+  <div id="combo" hidden><b></b>คอมโบ</div>
+  <div id="stick"><i></i></div>
+  <div id="dock">
+    <svg class="wing" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><path d="M60 8 H34 C14 8 26 34 12 36 C2 38 4 50 2 50 C4 50 2 62 12 64 C26 66 14 92 34 92 H60" /></svg>
+    <div id="slots"></div>
+    <svg class="wing r" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><path d="M60 8 H34 C14 8 26 34 12 36 C2 38 4 50 2 50 C4 50 2 62 12 64 C26 66 14 92 34 92 H60" /></svg>
+  </div>
+</div>
+
+<div id="title">
+  <h1>ทุ่งรวงทอง</h1>
+  <p>ฉากทดลองมุมเฉียง ตัวละครและเอฟเฟกต์ 3D</p>
+  <button id="go" disabled><i id="load"></i><span id="goT">กําลังสร้างแผนที่</span></button>
+  <p id="how"></p>
+</div>
+<div id="end" hidden><h2 id="endT"></h2><p id="endP"></p><div><button id="again">เล่นใหม่ตั้งแต่ต้น</button><button id="boss">สู้บอสอีกครั้ง</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
