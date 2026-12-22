@@ -316,7 +316,7 @@ function rosette() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); return g;
 }
 // Open crown: many small sprays on visible twigs, like blossom and maple in an old garden painting
-function laceTree({ seed, trunk = 1.4, girth = .3, spread = 2.5, leaves = 5200, size = .17, cols, bark = '#5b4636' }) {
+function laceTree({ seed, trunk = 1.4, girth = .3, spread = 2.5, leaves = 3300, size = .21, cols, bark = '#5b4636' }) {
   const r = rng(seed), V = (x, y, z) => new T.Vector3(x, y, z), parts = [], blobs = [], top = V((r() - .5) * .7, trunk, (r() - .5) * .7);
   const L = (a, b, r0, r1, sag, sg = 6, sd = 7) => parts.push({ g: limb(a, b, r0, r1, V((r() - .5) * sag, (r() - .3) * sag * .6, (r() - .5) * sag), sg, sd), c: bark });
   L(V(0, -.4, 0), top, girth * 1.2, girth * .8, .8, 8, 11);
@@ -328,9 +328,9 @@ function laceTree({ seed, trunk = 1.4, girth = .3, spread = 2.5, leaves = 5200, 
   for (let k = 0; k < 5; k++) { const a = r() * 6.28, f = V(top.x + Math.cos(a) * .8, trunk + 1.9 + r() * .9, top.z + Math.sin(a) * .8); L(top, f, girth * .35, .03, .6); blobs.push([f.x, f.y, f.z, .6 + r() * .3]); }
   return { wood: merge(parts), leaf: foliage(blobs, leaves, size, cols, seed + 1), girth };
 }
-function plant(scene, v, mats, x, z, s, ry) {
+function plant(scene, v, mats, x, z, s, ry, cast = true) {
   const L = leafMat('leaf'), y = H(x, z) - .1;
-  for (const [g, m] of [[v.wood, mats.wood], [v.leaf, L.m]]) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); o.castShadow = o.receiveShadow = true; if (g === v.leaf) o.customDepthMaterial = L.d; scene.add(o); }
+  for (const [g, m] of [[v.wood, mats.wood], [v.leaf, L.m]]) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); o.castShadow = cast; o.receiveShadow = true; if (g === v.leaf) o.customDepthMaterial = L.d; scene.add(o); }
   block(x, z, v.girth * s * 1.5);
 }
 function buildTrees(scene, mats) {
@@ -338,18 +338,17 @@ function buildTrees(scene, mats) {
   const orange = ['#7d2f0c', '#cf5f18', '#f0922e', '#ffd071'], white = ['#8c9a5e', '#ddd6c0', '#fffaf0', '#ffffff'], pale = ['#a9647c', '#dfa0b4', '#f7d3da', '#fff6f4'];
   const V_ = (seed, cols, o = {}) => laceTree({ seed, cols, ...o });
   const o1 = V_(21, orange), o2 = V_(24, orange, { trunk: 1.1, spread: 2.9 }), m1 = V_(33, maple), m2 = V_(35, red), y1 = V_(58, gold), p1 = V_(41, pale), p2 = V_(47, pale, { trunk: 1.0, spread: 3.0 }), p3 = V_(49, pink), w1 = V_(44, white, { trunk: 1.9 }), g1 = V_(52, green, { trunk: 2.2 });
-  const T_ = (v, sx, z, s, ry, leafy) => { s *= .9; plant(scene, v, mats, X(sx), z, s, ry); shade.push([X(sx), z, 2.6 * s, .5]); litter.push([X(sx), z, 3.4 * s, leafy ? .8 : .3]); };
+  const T_ = (v, sx, z, s, ry, leafy, far) => { s *= .9; plant(scene, v, mats, X(sx), z, s, ry, !far); shade.push([X(sx), z, 2.6 * s, .5]); litter.push([X(sx), z, 3.4 * s, leafy ? .8 : .3]); };
   // the valley: blossom by the terrace, maples round the pavilion
   T_(p1, -6.6, -25.4, 1.15, 1); T_(p2, -3.6, -12.2, 1.2, 4); T_(p3, -21.4, -19, 1.1, 2); T_(p1, -13.6, -15.4, .95, 3); T_(p2, -17, -5.6, 1.1, 5);
   T_(o1, 6.4, -25.4, .8, 1, 1); T_(o2, 14.2, -26.2, 1.1, 0, 1); T_(m1, 14.6, -14.2, 1.2, 2, 1); T_(w1, 8.0, -12.4, 1.15, 2); T_(o1, 10.8, -8.2, 1.15, 4, 1); T_(m2, 18.6, -18.6, 1.15, 1, 1); T_(o2, 2.6, -33.4, .9, 3, 1); T_(o1, -11.8, -31.6, 1.1, 2, 1); T_(w1, -4.4, -4.6, .9, 2);
   T_(g1, -19, -31, 1.15, 2); T_(g1, 20, -29, 1.2, 1); T_(y1, -21, -4, 1.1, 3); T_(p3, 13.6, -2.4, 1.05, 3); T_(g1, 21, -8, 1.2, 0);
   T_(m1, -6.8, 6.6, 1, 1, 1); T_(m2, -13, 8.8, 1.1, 2, 1); T_(y1, -18.5, 13.5, 1.1, 4, 1); T_(o1, -8.4, 18, 1.05, 5, 1); T_(p1, 7.4, 6.9, .72, 0); T_(m2, 11, 17.8, .95, 3, 1); T_(p2, 19.6, 6.8, 1.1, 1); T_(m1, 17, 22.4, 1.15, 2, 1);
   T_(p2, -11.8, 27.4, 1.15, 2); T_(w1, 11.4, 28.6, 1.15, 5); T_(m2, -7.4, 39, 1.1, 1, 1); T_(o1, 8.4, 39.6, 1.2, 3, 1); T_(p1, 0, 40.4, 1.1, 3);
-  const r = rng(77), blobs = [], trunks = [], shrub = [], shrubA = [];     // forest edge, then undergrowth
-  for (let i = 0; i < 150; i++) { const a = r() * 6.28, ca = Math.cos(a), sa = Math.sin(a), k = 1 / Math.max(Math.abs(ca) / 28, Math.abs(sa) / 39.5) * (1.02 + r() * .28), x = ca * k, z = sa * k + 2; if (Math.abs(x) > 45 || Math.abs(z) > 45) continue; const y = H(x, z), s = 1.7 + r() * 1.3; blobs.push([z > 4, x, y + s * 1.6, z, s], [z > 4, x + s * .7, y + s * 1.15, z + (r() - .5) * s, s * .7]); trunks.push({ g: new T.CylinderGeometry(.13, .28, s * 1.8, 6), m: mat4(x, y + s * .6, z), c: '#6d4f3c' }); }
-  const tm = new T.Mesh(merge(trunks), mats.wood); tm.castShadow = true; scene.add(tm);
+  const r = rng(77), shrub = [], shrubA = [];     // forest belt outside the walkable valley, then undergrowth
+  const south = [g1, o1, g1, p2, y1, o2], north = [m1, m2, y1, o1, p1, g1], placed = [];
+  for (let i = 0; i < 1400 && placed.length < 84; i++) { const sx = -45 + r() * 90, z = -45 + r() * 90; if (Math.abs(sx) < 28 && z > -36.5 && z < 41.5 || Math.abs(z - stream(sx)) < 3.6 || placed.some(q => Math.hypot(q[0] - sx, q[1] - z) < 5.6)) continue; placed.push([sx, z]); T_((z > 4 ? north : south)[r() * 6 | 0], sx, z, 1.15 + r() * .35, r() * 6.28, z > 4, true); }
   const F = (list, n, size, cols, seed, cast = 1) => { const m = new T.Mesh(foliage(list, n, size, cols, seed), leafMat('leaf').m); m.castShadow = !!cast; m.receiveShadow = true; m.customDepthMaterial = leafMat('leaf').d; m.frustumCulled = false; scene.add(m); };
-  const S_ = blobs.filter(b => !b[0]).map(b => b.slice(1)), N_ = blobs.filter(b => b[0]).map(b => b.slice(1)); F(S_, 10000, .58, green, 80, 0); F(N_.filter((_, i) => i % 4 < 2), 5500, .6, maple, 81, 0); F(N_.filter((_, i) => i % 4 >= 2), 5500, .6, gold, 82, 0);
   for (let i = 0; i < 130; i++) { const sx = -25 + r() * 50, z = -35 + r() * 74, x = X(sx); if (pathMask(x, z) > .02 || Math.hypot(sx - TERR.sx, z - TERR.z) < TERR.r + 1 || arenaD(x, z) < ARENA.r + .8 || Math.abs(z - stream(sx)) < 2.6 || Math.hypot(sx - PAV.sx, z - PAV.z) < 5 || (z > 7 && z < 17 && sx > 9)) continue; const s = .3 + r() * .5, y = H(x, z); (z > 5 && r() < .55 ? shrubA : shrub).push([x, y + s * .45, z, s], [x + s * .7, y + s * .3, z + s * (r() - .5), s * .7]); shade.push([x, z, s * 1.7, .45]); if (r() < .45) flowers.push([x + r() - .5, z - s, 1.1, .8]); }
   F(shrub, 9000, .20, green, 90); F(shrubA, 4000, .20, maple, 91);
   // peony and maple bushes: dark leaves studded with blooms
@@ -459,8 +458,8 @@ export function buildWorld(scene, renderer, { mobile }) {
   const env = new T.Scene(); env.add(new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; void main(){ vec3 v=normalize(d); vec3 c=mix(vec3(.85,.72,.45),vec3(.35,.6,.95),smoothstep(-.05,.6,v.y)); c=mix(vec3(.32,.30,.12),c,smoothstep(-.1,.05,v.y)); c+=vec3(1.,.8,.5)*pow(max(dot(v,${SUN_GLSL}),0.),24.)*5.; gl_FragColor=vec4(c,1.); }` })));
   scene.environment = new T.PMREMGenerator(renderer).fromScene(env, .02, .1, 10).texture; scene.environmentIntensity = .55;
   scene.add(new T.HemisphereLight('#c9d8dc', '#6f7040', 1.15));
-  const sun = new T.DirectionalLight('#fff0d0', 3.0); sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1536 : 2560);
-  Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 80 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; sun.shadow.radius = 1.8; scene.add(sun, sun.target);
+  const sun = new T.DirectionalLight('#fff0d0', 3.0); sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 2048 : 3584);
+  Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 29, bottom: -29, near: 1, far: 110 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; sun.shadow.radius = 1.8; scene.add(sun, sun.target);
   const mats = {
     stone: sceneMat({ key: 'stone', moss: .8, bump: .7, scale: .9 }), stone2: sceneMat({ key: 'stone2', moss: .22, bump: .6, scale: .8 }), wood: sceneMat({ key: 'wood', bump: .9, scale: 1.3, moss: .12 }), smooth: sceneMat({ key: 'smooth', bump: 0, scale: .4, rough: .6 }),
     paint: sceneMat({ key: 'paint', bump: .2, scale: .9, rough: .62, side: T.DoubleSide }), straw: sceneMat({ key: 'straw', bump: 0, scale: .6, side: T.DoubleSide }),
@@ -469,13 +468,13 @@ export function buildWorld(scene, renderer, { mobile }) {
   for (const [sx, z, r] of [[-5.2, -30.6, 2.6], [-3.6, -26.2, 1.5], [-4.4, -21.4, 1.5], [-3.2, -14.6, 2], [3.2, -14, 1.2], [5.4, -27.6, 1.7], [4.6, -20, 1.4], [6.8, -19.4, 1.4], [6.8, -24.8, 1.3], [11, -26, 1.6], [2.4, -7.5, 1.5], [-2.2, -1.4, 1.8], [10, -4, 2], [-3.2, 7.4, 2], [1.6, 10.4, 1.4], [8.4, 14.6, 1.6], [-4.8, 20.6, 2], [6, 20.6, 1.8], [-10.4, 34, 2], [10.6, 36, 2]]) flowers.push([X(sx), z, r]);
   buildGround(scene); buildWater(scene); buildRocks(scene, mats); buildTrees(scene, mats); buildHouses(scene, mats); buildPaint();
   const q = mobile ? .5 : 1;
-  growLayer(scene, 'grass', 24000 * q | 0, .24, 1); growLayer(scene, 'weed', 5000 * q | 0, .45, 2);
-  growLayer(scene, 'flower', 6000 * q | 0, .62, 5);
+  growLayer(scene, 'grass', 38000 * q | 0, .28, 1); growLayer(scene, 'weed', 8000 * q | 0, .5, 2);
+  growLayer(scene, 'flower', 12000 * q | 0, .68, 5);
   return { sun, mats };
 }
 export const POI = { stream, road: P, pavilion: PAV };
 export function updateWorld(w, camera, focus) {
   flora.uCam.value.set(focus.x, focus.z + 3.2); HERO.value.set(focus.x, focus.y + 1, focus.z);
-  const s = 38 / w.sun.shadow.mapSize.x, r = v => Math.round(v / s) * s;   // snap to texels so shadows hold still
+  const s = 58 / w.sun.shadow.mapSize.x, r = v => Math.round(v / s) * s;   // snap to texels so shadows hold still
   w.sun.target.position.set(r(focus.x), 0, r(focus.z + 3)); w.sun.position.copy(w.sun.target.position).addScaledVector(SUN, 45);
 }

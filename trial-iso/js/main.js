@@ -15,14 +15,14 @@ const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new T.
 const touch = matchMedia('(pointer:coarse)').matches, mobile = touch || innerWidth < 700;
 const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.info.autoReset = false;
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(15, 1, 8, 170), post = new Post(renderer);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(15, 1, 20, 260), post = new Post(renderer);
 let world, fx, hero, beast, squad = [], bears = [], playing = false, ended = false, now = 0;
 
 // ---------- screen size and automatic quality ----------
 const Q = { pr: Math.min(devicePixelRatio || 1, mobile ? 1.7 : 1.5), den: 1, ema: 16, wait: 0 }; Q.max = Q.pr;
 function resize() {
   const w = innerWidth || 1, h = innerHeight || 1, port = w < h; renderer.setPixelRatio(Q.pr); renderer.setSize(w, h, false); post.size(Math.round(w * Q.pr), Math.round(h * Q.pr));
-  cam.aspect = w / h; cam.updateProjectionMatrix(); view.base = port ? 78 : h < 460 ? 54 : 65; flora.uL.value.set(port ? 26 : 40 * Math.max(1, w / h / 1.8), port ? 40 : 34);
+  cam.aspect = w / h; cam.updateProjectionMatrix(); view.base = port ? 106 : h < 460 ? 76 : 94; flora.uL.value.set(port ? 40 : 66 * Math.max(1, w / h / 1.8), port ? 62 : 56);
 }
 addEventListener('resize', resize);
 function tune(ms) { // drop resolution and plant density when frames run long
@@ -32,7 +32,7 @@ function tune(ms) { // drop resolution and plant density when frames run long
 
 // ---------- input: click or tap the ground to walk, a monster to fight ----------
 const inp = { x: 0, y: 0, keys: new Set(), atk: false, want: null, wantT: 0 }, nav = { path: [], tgt: null, hold: 0, re: 0, sx: 0, sy: 0 };
-const view = { zoom: 1, base: 60, at: V(), d: 60, shakeT: 0, pitch: .76 };
+const view = { zoom: 1, base: 94, at: V(), d: 94, shakeT: 0, pitch: .76 };
 const press = n => { inp.want = n; inp.wantT = .4; };
 const ray = new T.Raycaster(), _p = V(), _q = V();
 function ground(sx, sy) { ray.setFromCamera({ x: sx / innerWidth * 2 - 1, y: 1 - sy / innerHeight * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction; let y = S.pos.y; for (let i = 0; i < 6; i++) { _q.copy(d).multiplyScalar((y - o.y) / d.y).add(o); y = H(_q.x, _q.z); } return _q; }
@@ -46,7 +46,7 @@ $('view').addEventListener('pointerdown', e => { if (!playing || e.button > 0) r
 const stick = e => { const r = $('stick').offsetWidth / 2, dx = (e.clientX - sx0) / r, dy = (e.clientY - sy0) / r, l = Math.max(1, Math.hypot(dx, dy)); inp.x = dx / l; inp.y = -dy / l; $('stick').firstElementChild.style.transform = `translate(${inp.x * r * .7}px,${-inp.y * r * .7}px)`; };
 $('view').addEventListener('pointermove', e => { if (e.pointerId === stickId) stick(e); else if (nav.down && e.pointerId === nav.hold) { nav.sx = e.clientX; nav.sy = e.clientY; } else if (e.pointerType === 'mouse' && playing) $('view').style.cursor = pickFoe(e.clientX, e.clientY) ? 'crosshair' : 'default'; });
 for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, e => { if (e.pointerId === stickId) { stickId = null; inp.x = inp.y = 0; $('stick').firstElementChild.style.transform = ''; } else if (e.pointerId === nav.hold) nav.down = 0; });
-$('view').addEventListener('wheel', e => { view.zoom = clamp(view.zoom * (e.deltaY > 0 ? 1.08 : .926), .62, 1.18); e.preventDefault(); }, { passive: false });
+$('view').addEventListener('wheel', e => { view.zoom = clamp(view.zoom * (e.deltaY > 0 ? 1.08 : .926), .5, 1.25); e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault());
 
 const SK = [['crescent', 'blue', 'คลื่นกระบี่', 3.5, 12], ['swords', 'blue', 'หมื่นกระบี่', 9, 26], ['whirl', 'gold', 'วายุทอง', 5, 16], ['dash', 'gold', 'พุ่งตัว', 1, 0], ['fan', 'blue', 'ไตรคลื่น', 7, 22], ['lotus', 'gold', 'บัวทอง', 11, 24], ['calm', 'blue', 'เดินลมปราณ', 14, 0], ['dragon', 'blue', 'มังกรหยก', 15, 45]];
@@ -234,7 +234,7 @@ $('again').onclick = () => reset(0); $('boss').onclick = () => reset(2);
 
 // ---------- fixed high camera ----------
 function camera(dt, rdt) {
-  const f = playing ? S.pos : hero.root.position, ult = S.act?.n === 'dragon' ? 1.16 : S.act?.n === 'swords' ? 1.1 : boss.alive ? 1.08 : 1; view.d = lerp(view.d, view.base * view.zoom * ult, damp(3.5, dt)); _p.set(f.x, (playing ? S.pos.y - S.h * .7 : f.y) + 1, f.z + (playing ? .9 : -1)); if (view.first) { view.at.copy(_p); view.first = 0; } view.at.lerp(_p, damp(11, dt));
+  const f = playing ? S.pos : hero.root.position, ult = S.act?.n === 'dragon' ? 1.16 : S.act?.n === 'swords' ? 1.1 : boss.alive ? 1.08 : 1; view.d = lerp(view.d, view.base * view.zoom * ult, damp(3.5, dt)); _p.set(f.x, (playing ? S.pos.y - S.h * .7 : f.y) + 1, f.z + (playing ? .9 : -1)); { const hv = view.d * Math.tan(cam.fov * .00873), mx = Math.max(0, 43 - hv * cam.aspect), hz = hv / Math.sin(view.pitch); _p.x = clamp(_p.x, -mx, mx); _p.z = clamp(_p.z, Math.min(-45 + hz, 0), Math.max(44 - hz, 0)); } if (view.first) { view.at.copy(_p); view.first = 0; } view.at.lerp(_p, damp(11, dt));
   const s = fx.shake * .5; view.shakeT += rdt * 38; const n = view.shakeT; cam.position.set(view.at.x + Math.sin(n * 1.1) * s, view.at.y + Math.sin(view.pitch) * view.d + Math.sin(n * 1.7 + 1) * s, view.at.z - Math.cos(view.pitch) * view.d + Math.cos(n * 1.3) * s); cam.lookAt(view.at); cam.updateMatrixWorld();
 }
 
