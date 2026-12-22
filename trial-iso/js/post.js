@@ -24,7 +24,7 @@ export class Post {
        if(sun.z>0.){ vec3 s=vec3(0.); vec2 d=(sun.xy-v)/12.; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); float w=1.; for(int i=0;i<11;i++){ s+=texture2D(b,v+d*(float(i)+j)*.85).rgb*w; w*=.9; } bl+=s*.055*sun.z*vec3(1.,.82,.55); }
        col+=bl*.30; col*=1.02;
        col=aces(col*.92); float l=dot(col,vec3(.3,.59,.11));
-       vec3 br=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb; br=aces(br*.23); col=clamp(col+(col-br)*.45,0.,1.); col=mix(vec3(l),col,1.14); col=mix(col,col*col*(3.-2.*col),.35); col=mix(col,col*vec3(1.05,1.0,.90)+vec3(.0,.004,.012),.6);
+       vec3 br=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb; br=aces(br*.23); col=clamp(col+(col-br)*.45,0.,1.); col=mix(vec3(l),col,1.03); col=mix(col,col*col*(3.-2.*col),.35); col=mix(col,col*vec3(1.0,1.0,.93)+vec3(.0,.004,.012),.6);
        col*=1.-r2*.5; col=mix(col,vec3(.55,.03,.02),hurt*smoothstep(.08,.5,r2));
        col=pow(max(col,0.),vec3(1./2.2)); col+=(fract(sin(dot(v,vec2(12.9898,78.233))+time)*43758.5)-.5)*.012;
        gl_FragColor=vec4(col,1.); }`);

@@ -5,7 +5,7 @@ import { buildWorld, updateWorld, setFloraDensity, resetCuts, flora, H, pathX, o
 import { Post } from './post.js';
 import { Human, heroSpec, banditSpec, P, track, runPose } from './human.js';
 import { Beast } from './beast.js';
-import { Boar } from './boar.js';
+import { Bear } from './bear.js';
 import { FX, JADE, AMBER, PALE, GOLD } from './fx.js';
 import { buildNav, findPath, clear } from './nav.js';
 import { icon } from './icons.js';
@@ -15,14 +15,14 @@ const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new T.
 const touch = matchMedia('(pointer:coarse)').matches, mobile = touch || innerWidth < 700;
 const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.info.autoReset = false;
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 2, 130), post = new Post(renderer);
-let world, fx, hero, beast, squad = [], boars = [], playing = false, ended = false, now = 0;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(15, 1, 8, 170), post = new Post(renderer);
+let world, fx, hero, beast, squad = [], bears = [], playing = false, ended = false, now = 0;
 
 // ---------- screen size and automatic quality ----------
 const Q = { pr: Math.min(devicePixelRatio || 1, mobile ? 1.7 : 1.5), den: 1, ema: 16, wait: 0 }; Q.max = Q.pr;
 function resize() {
   const w = innerWidth || 1, h = innerHeight || 1, port = w < h; renderer.setPixelRatio(Q.pr); renderer.setSize(w, h, false); post.size(Math.round(w * Q.pr), Math.round(h * Q.pr));
-  cam.aspect = w / h; cam.updateProjectionMatrix(); view.base = port ? 31 : h < 460 ? 19 : 23; flora.uL.value.set(port ? 24 : 46 * Math.max(1, w / h / 1.9), port ? 46 : 34);
+  cam.aspect = w / h; cam.updateProjectionMatrix(); view.base = port ? 78 : h < 460 ? 54 : 65; flora.uL.value.set(port ? 26 : 40 * Math.max(1, w / h / 1.8), port ? 40 : 34);
 }
 addEventListener('resize', resize);
 function tune(ms) { // drop resolution and plant density when frames run long
@@ -32,7 +32,7 @@ function tune(ms) { // drop resolution and plant density when frames run long
 
 // ---------- input: click or tap the ground to walk, a monster to fight ----------
 const inp = { x: 0, y: 0, keys: new Set(), atk: false, want: null, wantT: 0 }, nav = { path: [], tgt: null, hold: 0, re: 0, sx: 0, sy: 0 };
-const view = { zoom: 1, base: 23, at: V(), d: 23, shakeT: 0, pitch: .70 };
+const view = { zoom: 1, base: 60, at: V(), d: 60, shakeT: 0, pitch: .76 };
 const press = n => { inp.want = n; inp.wantT = .4; };
 const ray = new T.Raycaster(), _p = V(), _q = V();
 function ground(sx, sy) { ray.setFromCamera({ x: sx / innerWidth * 2 - 1, y: 1 - sy / innerHeight * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction; let y = S.pos.y; for (let i = 0; i < 6; i++) { _q.copy(d).multiplyScalar((y - o.y) / d.y).add(o); y = H(_q.x, _q.z); } return _q; }
@@ -63,6 +63,9 @@ let sound = true; $('snd').onclick = () => { sound = !sound; setSound(sound); $(
 const mark = new T.Mesh(new T.RingGeometry(.3, .42, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(1.6, 1.3, .5), transparent: true, depthWrite: false })); mark.t = 0; mark.visible = false;
 const ring = new T.Mesh(new T.RingGeometry(.86, 1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(1.8, .25, .1), transparent: true, depthWrite: false, opacity: .85 })); ring.visible = false; scene.add(mark, ring);
 
+const lines = []; let said = '';
+function log(t, c = '') { lines.push(`<p class="${c}">${t}</p>`); if (lines.length > 6) lines.shift(); $('log').innerHTML = lines.join(''); }
+
 // ---------- floating numbers and name tags ----------
 const nums = Array.from({ length: 28 }, () => { const e = document.createElement('span'); $('nums').append(e); return { e, t: 9, p: V() }; }); let ni = 0;
 function num(p, v, cls = '') { const n = nums[ni = (ni + 1) % nums.length]; n.t = 0; n.p.copy(p); n.p.x += (R() - .5) * .8; n.p.y += R() * .4; n.vx = (R() - .5) * 60; n.e.textContent = v; n.e.className = cls; }
@@ -76,7 +79,7 @@ function collide(p, r) {
   for (let k = 0; k < 2; k++) for (const o of obstacles) { const dx = p.x - o.x, dz = p.z - o.z, m = r + o.r, d2 = dx * dx + dz * dz; if (d2 < m * m && d2 > 1e-6) { const d = Math.sqrt(d2); p.x = o.x + dx / d * m; p.z = o.z + dz / d * m; } }
   p.x = clamp(p.x, -25.5, 25.5); p.z = clamp(p.z, -33.5, 38);
 }
-const foes = () => { const l = [...boars, ...squad].filter(b => b.alive); if (boss.alive) l.push(boss); return l; };
+const foes = () => { const l = [...bears, ...squad].filter(b => b.alive); if (boss.alive) l.push(boss); return l; };
 const nearest = (p, max = 99) => { let b = null, d = max; for (const f of foes()) { const q = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) - f.r; if (q < d) { d = q; b = f; } } return b; };
 const target = max => nav.tgt?.alive && Math.hypot(nav.tgt.pos.x - S.pos.x, nav.tgt.pos.z - S.pos.z) - nav.tgt.r < max ? nav.tgt : nearest(S.pos, max);
 let hitstop = 0;
@@ -98,7 +101,7 @@ const fwd = (y, l = 1) => V(Math.sin(y) * l, 0, Math.cos(y) * l);
 function face(t) { if (t) S.yaw = Math.atan2(t.pos.x - S.pos.x, t.pos.z - S.pos.z); }
 function useSkill(n) {
   if (n === 'jump') { if (S.jumps < 2 && !(S.act?.lock)) { S.vy = S.jumps ? 7.4 : 7; S.jumps++; S.air = 1; S.act = null; sfx.jump(); fx.smoke(S.pos, 6, .5, .7); fx.chaff(S.pos, 10, .5, 3); if (S.jumps === 2) fx.wave(S.pos.x, S.pos.z, 1.8, JADE, .4); } return true; }
-  if (S.cd[n] > 0 || S.qi < COST[n] || S.act?.lock) return false; S.cd[n] = CD[n]; S.qi -= COST[n]; const t = target(13);
+  if (S.cd[n] > 0 || S.qi < COST[n] || S.act?.lock) return false; S.cd[n] = CD[n]; S.qi -= COST[n]; if (!auto || n !== 'dash') log(`ใช้วิชา${SK.find(k => k[0] === n)[2]}`, 'q'); const t = target(13);
   if (n === 'dash') { const m = moveDir(); if (m.l > .1) S.yaw = m.a; S.act = { n, t: 0, d: .3, lock: 0 }; S.inv = .36; sfx.dash(); fx.smoke(S.pos, 5, .5, .8); fx.chaff(S.pos, 8, .5, 3); return true; }
   if (n !== 'calm' && n !== 'whirl' && n !== 'lotus') face(t); S.vy = 0; const spot = (d, r) => { let s = t; const c = t ? t.pos.clone() : S.pos.clone().add(fwd(S.yaw, d)); return () => { if (!s?.alive) s = nearest(S.pos, r); return s ? s.pos : c; }; };
   if (n === 'crescent') S.act = { n, t: 0, d: .6, lock: 1, ev: [[.2, () => { sfx.crescent(); const set = new Set(), o = S.pos.clone().add(fwd(S.yaw, .6)); fx.shake = .2; fx.flare(V(o.x, o.y + 1.1, o.z), 2.4, JADE, .18); fx.crescent(o, S.yaw, { len: 10, tilt: .42, onStep: (x, z, w) => strike(x, z, w * .8, 92, { knock: 5, set, big: 1.6, stag: .6 }) }); }]] };
@@ -118,7 +121,7 @@ function moveDir() {
 }
 function chase(t, dt) { const d = Math.hypot(t.pos.x - S.pos.x, t.pos.z - S.pos.z) - t.r; if (d < 1.35 && clear(S.pos.x, S.pos.z, t.pos.x, t.pos.z) || d < .9) { nav.path = []; return true; } if ((nav.re -= dt) < 0 || !nav.path.length) { nav.re = .3; goTo(t.pos.x, t.pos.z); } return false; }
 function autoPlay(dt) {
-  const n = nearest(S.pos, 5), goal = stage === 0 ? boars : stage === 1 ? squad : [boss]; let t = nav.tgt?.alive && (nav.tgt.angry || nav.tgt === boss || goal.includes(nav.tgt)) ? nav.tgt : null; if (n?.angry && !t?.angry) t = n; if (!t) for (const f of goal) if (f.alive && (!t || f.pos.distanceTo(S.pos) < t.pos.distanceTo(S.pos))) t = f; nav.tgt = t; if (!t || S.act?.lock) return false; const d = Math.hypot(t.pos.x - S.pos.x, t.pos.z - S.pos.z) - t.r;
+  const n = nearest(S.pos, 5), goal = stage === 0 ? bears : stage === 1 ? squad : [boss]; let t = nav.tgt?.alive && (nav.tgt.angry || nav.tgt === boss || goal.includes(nav.tgt)) ? nav.tgt : null; if (n?.angry && !t?.angry) t = n; if (!t) for (const f of goal) if (f.alive && (!t || f.pos.distanceTo(S.pos) < t.pos.distanceTo(S.pos))) t = f; nav.tgt = t; if (!t || S.act?.lock) return false; const d = Math.hypot(t.pos.x - S.pos.x, t.pos.z - S.pos.z) - t.r;
   if (boss.alive && boss.danger && Math.hypot(boss.dx - S.pos.x, boss.dz - S.pos.z) < boss.dr + .6 && S.inv <= 0) { const a = Math.atan2(S.pos.x - boss.dx, S.pos.z - boss.dz) + .3; nav.path = [[S.pos.x + Math.sin(a) * 4, S.pos.z + Math.cos(a) * 4]]; if (boss.danger < .3) press('dash'); return false; }
   if (d < 7 && !inp.want && (S.autoT = (S.autoT || 0) - dt) < 0) { const pack = foes().filter(f => f.pos.distanceTo(S.pos) < 5).length, can = k => S.cd[k] <= 0 && S.qi >= COST[k]; const pick = S.hp < S.max * .6 && can('lotus') ? 'lotus' : can('dragon') && (t === boss || pack > 2) ? 'dragon' : can('swords') && (t === boss || pack > 1) ? 'swords' : can('fan') && pack > 1 ? 'fan' : can('whirl') && d < 1.6 ? 'whirl' : can('crescent') && S.qi > 40 ? 'crescent' : null; if (pick) { press(pick); S.autoT = 1.1; } }
   return chase(t, dt);
@@ -157,11 +160,11 @@ function updateHero(dt) {
   hero.base.getWorldPosition(base); hero.tip.getWorldPosition(tip); fx.trail.push(base, tip, blade, dt);
 }
 
-// ---------- quilled boars roam the fields and come back after a while ----------
-class Hog {
-  constructor(sx, z) { this.b = new Boar(scene); this.home = V(-sx, 0, z); this.pos = V(); this.v = V(); this.r = .55; this.name = 'หมูป่าขนเม่น'; this.tag = 1.35; this.spawn(); }
+// ---------- bears roam the valley and come back after a while ----------
+class Roamer {
+  constructor(sx, z, coat) { this.b = new Bear(scene, coat); this.home = V(-sx, 0, z); this.pos = V(); this.v = V(); this.r = .6; this.name = coat === 'black' ? 'หมีดํา' : 'หมีน้ำตาล'; this.tag = 1.4; this.spawn(); }
   spawn() { Object.assign(this, { alive: true, gone: false, hp: 130, max: 130, st: 'idle', t: 0, wait: 1 + R() * 4, ph: 0, yaw: R() * 6.28, angry: false, stag: 0, fl: 0 }); this.pos.copy(this.home); collide(this.pos, .5); this.b.u.uFade.value = 0; this.b.show(true); }
-  hurt(v, kn, st) { this.hp -= v; this.fl = 1; this.v.add(kn); this.stag = Math.max(this.stag, st); this.angry = true; if (this.st !== 'idle') this.st = 'idle'; if (this.hp <= 0) { this.alive = false; this.t = 0; kills++; const p = this.pos.clone(); fx.after(.8, () => { p.y += .3; fx.chaff(p, 12, .6, 2.5); }); } }
+  hurt(v, kn, st) { this.hp -= v; this.fl = 1; this.v.add(kn); this.stag = Math.max(this.stag, st); this.angry = true; if (this.st !== 'idle') this.st = 'idle'; if (this.hp <= 0) { this.alive = false; this.t = 0; kills++; log(`คุณปราบ${this.name}ได้แล้ว`); const p = this.pos.clone(); fx.after(.8, () => { p.y += .3; fx.chaff(p, 12, .6, 2.5); }); } }
   update(dt) {
     if (this.gone) { if ((this.t += dt) > 14 && !ended) this.spawn(); return; } const d = Math.hypot(S.pos.x - this.pos.x, S.pos.z - this.pos.z), a = Math.atan2(S.pos.x - this.pos.x, S.pos.z - this.pos.z); let mode = 'idle'; this.fl *= Math.exp(-14 * dt); this.v.multiplyScalar(Math.exp(-6 * dt)); this.pos.addScaledVector(this.v, dt); const go = (y, s) => { this.pos.add(fwd(y, s * dt)); this.ph += s * dt * 4.6; mode = 'run'; };
     if (!this.alive) { this.t += dt; mode = 'dead'; this.b.u.uFade.value = sstep(.8, 1.7, this.t); if (this.t > 1.75) { this.gone = true; this.b.show(false); } }
@@ -218,12 +221,12 @@ Object.assign(boss, {
   }
 });
 
-// ---------- small story: boars in the fields, bandits in the village, tiger in the arena ----------
+// ---------- small story: bears in the fields, bandits in the village, tiger in the arena ----------
 let stage = 0, stageT = 0;
 function setStage(n) { stage = n; stageT = 0; if (n === 1) [[8.6, 12.4], [10.8, 13.6], [12.4, 12], [15.6, 12.8]].forEach(([sx, z], i) => squad[i].spawn(-sx, z)); }
-function quest() { const l = squad.filter(b => b.alive).length; return stage === 0 ? `ล่าหมูป่าขนเม่น ${Math.min(kills, 4)} จาก 4 ตัว` : stage === 1 ? `ข้ามสะพานไปปราบโจรในหมู่บ้าน เหลือ ${l}` : boss.alive ? 'ปราบพยัคฆ์ศิลา' : boss.done ? 'ลานประลองสงบแล้ว' : 'ไปลานประลองทางทิศเหนือ'; }
+function quest() { const l = squad.filter(b => b.alive).length; return stage === 0 ? `ล่าหมีในหุบเขา ${Math.min(kills, 4)} จาก 4 ตัว` : stage === 1 ? `ข้ามสะพานไปปราบโจรในหมู่บ้าน เหลือ ${l}` : boss.alive ? 'ปราบพยัคฆ์ศิลา' : boss.done ? 'ลานประลองสงบแล้ว' : 'ไปลานประลองทางทิศเหนือ'; }
 function reset(from = 0) {
-  ended = false; $('end').hidden = true; fx.clear(); resetCuts(); kills = 0; nav.path = []; nav.tgt = null; for (const b of squad) { b.alive = false; b.gone = true; b.h.show(false); } for (const b of boars) b.spawn(); boss.alive = false; boss.gone = true; boss.done = 0; beast.show(false); beast.root.scale.setScalar(1.3);
+  ended = false; $('end').hidden = true; fx.clear(); resetCuts(); kills = 0; nav.path = []; nav.tgt = null; for (const b of squad) { b.alive = false; b.gone = true; b.h.show(false); } for (const b of bears) b.spawn(); boss.alive = false; boss.gone = true; boss.done = 0; beast.show(false); beast.root.scale.setScalar(1.3);
   Object.assign(S, { yaw: 0, vy: 0, h: 0, air: 0, hp: S.max, qi: 100, act: null, dead: 0, inv: 1, combo: 0 }); for (const k in S.cd) S.cd[k] = 0; const z = from === 2 ? 20 : -24; S.pos.set(pathX(z), 0, z); S.pos.y = H(S.pos.x, z); view.first = 1; hero.resetCloth(); setStage(from);
 }
 function finish(win) { if (ended) return; ended = true; if (win) sfx.win(); $('endT').textContent = win ? 'ชนะแล้ว' : 'พลาดท่า'; $('endP').textContent = win ? 'คุณปราบพยัคฆ์ศิลาได้แล้ว นี่คือฉากทดลองทั้งหมดครับ' : 'พุ่งตัวหลบตอนวงแดงขึ้นบนพื้น แล้วค่อยสวนกลับ'; $('end').hidden = false; $('boss').hidden = stage < 2; inp.atk = false; nav.down = 0; }
@@ -240,22 +243,22 @@ const mapC = $('map').getContext('2d'), mapBg = document.createElement('canvas')
 // The minimap and the portrait are photographs of the real scene taken while loading
 function photograph() {
   const w = MAP.x * 2 * MAP.k, h = (MAP.z1 - MAP.z0) * MAP.k, o = new T.OrthographicCamera(-MAP.x, MAP.x, (MAP.z1 - MAP.z0) / 2, -(MAP.z1 - MAP.z0) / 2, 1, 120), zc = (MAP.z0 + MAP.z1) / 2; o.up.set(0, 0, 1); o.position.set(0, 60, zc); o.lookAt(0, 0, zc); o.updateMatrixWorld();
-  const L = flora.uL.value.clone(), pr = renderer.getPixelRatio(); flora.uL.value.set(100, 100); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); updateWorld(world, o, V(0, -50, zc)); flora.uCam.value.set(0, zc); const c0 = hero.root.visible; hero.show(false); boars.forEach(b => b.b.show(false)); post.render(scene, o); hero.show(c0); boars.forEach(b => b.b.show(true)); mapBg.width = w; mapBg.height = h; mapBg.getContext('2d').drawImage(renderer.domElement, 0, 0); flora.uL.value.copy(L);
+  const L = flora.uL.value.clone(), pr = renderer.getPixelRatio(); flora.uL.value.set(100, 100); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); updateWorld(world, o, V(0, -50, zc)); flora.uCam.value.set(0, zc); const c0 = hero.root.visible; hero.show(false); bears.forEach(b => b.b.show(false)); post.render(scene, o); hero.show(c0); bears.forEach(b => b.b.show(true)); mapBg.width = w; mapBg.height = h; mapBg.getContext('2d').drawImage(renderer.domElement, 0, 0); flora.uL.value.copy(L);
   const f = new T.PerspectiveCamera(20, 1, .1, 60), p = hero.root.position, y = p.y + 1.66 * 1.2; hero.toward(P.idle, 99, 1); hero.root.rotation.y = Math.PI + .55; hero.resetCloth(); for (let i = 0; i < 20; i++) hero.update(.03, i * .03); renderer.setSize(400, 400, false); post.size(400, 400); f.position.set(p.x, y + .12, p.z - 2.1); f.lookAt(p.x, y - .02, p.z); f.updateMatrixWorld(); updateWorld(world, f, p); post.render(scene, f); $('face').getContext('2d').drawImage(renderer.domElement, 0, 0, 200, 200); hero.root.rotation.y = 0; hero.resetCloth(); renderer.setPixelRatio(pr); resize();
 }
 function hud() {
   $('hp').style.transform = `scaleX(${S.hp / S.max})`; $('mp').style.transform = `scaleX(${S.qi / 100})`; const f = boss.alive ? boss : nav.tgt;
-  if ((hudT -= 1) < 0) { hudT = 5; $('hpT').textContent = Math.ceil(S.hp) + ' / ' + S.max; $('mpT').textContent = Math.floor(S.qi) + ' / 100'; const q = quest(); if ($('quest').textContent !== q) $('quest').textContent = q; $('combo').hidden = S.combo < 3; $('combo').firstElementChild.textContent = S.combo; BTN.orb.querySelector('u').style.height = 100 - S.qi + '%';
+  if ((hudT -= 1) < 0) { hudT = 5; $('hpT').textContent = Math.ceil(S.hp) + ' / ' + S.max; $('mpT').textContent = Math.floor(S.qi) + ' / 100'; const q = quest(); if ($('quest').textContent !== q) $('quest').textContent = q; if (said !== stage) { said = stage; log(['ภารกิจ: ล่าหมีในหุบเขา 4 ตัว', 'ภารกิจ: ข้ามสะพานไปปราบโจร', 'ภารกิจ: ไปลานประลองทางทิศเหนือ'][stage], 'm'); } $('xy').textContent = `หุบเขาใบแดง ${Math.round(100 - S.pos.x)},${Math.round(100 + S.pos.z)}`; $('strip').style.transform = `scaleX(${clamp(stage === 0 ? kills / 12 : stage === 1 ? 1 / 3 + squad.filter(b => !b.alive).length / 12 : 2 / 3 + (boss.alive ? (1 - boss.hp / boss.max) / 3 : ended ? 1 / 3 : 0))})`; $('combo').hidden = S.combo < 3; $('combo').firstElementChild.textContent = S.combo; BTN.orb.querySelector('u').style.height = 100 - S.qi + '%';
     for (const [n] of SK) { const c = S.cd[n], b = BTN[n]; b.style.setProperty('--c', c / CD[n] * 100 + '%'); b.querySelector('em').textContent = c > .05 ? Math.ceil(c) : ''; b.classList.toggle('low', S.qi < COST[n]); }
-    const c = mapC, W = 400, HH = 336, k = 12, r = k / MAP.k, X = x => W / 2 - (x - S.pos.x) * k, Z = z => HH / 2 - (z - S.pos.z) * k; c.fillStyle = '#5d6d2e'; c.fillRect(0, 0, W, HH); c.drawImage(mapBg, X(MAP.x), Z(MAP.z1), mapBg.width * r, mapBg.height * r); for (const o of foes()) { c.fillStyle = '#ff3b22'; c.strokeStyle = '#fff8'; c.lineWidth = 2; c.beginPath(); c.arc(X(o.pos.x), Z(o.pos.z), o === boss ? 13 : 7, 0, 7); c.fill(); c.stroke(); } c.save(); c.translate(W / 2, HH / 2); c.rotate(-S.yaw); c.fillStyle = '#ffe15a'; c.strokeStyle = '#5b3408'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, -22); c.lineTo(15, 17); c.lineTo(0, 8); c.lineTo(-15, 17); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+    const c = mapC, W = 400, HH = 336, k = 12, r = k / MAP.k, X = x => W / 2 - (x - S.pos.x) * k, Z = z => HH / 2 - (z - S.pos.z) * k; c.fillStyle = '#3f4a24'; c.fillRect(0, 0, W, HH); c.drawImage(mapBg, X(MAP.x), Z(MAP.z1), mapBg.width * r, mapBg.height * r); for (const o of foes()) { c.fillStyle = '#ff3b22'; c.strokeStyle = '#fff8'; c.lineWidth = 2; c.beginPath(); c.arc(X(o.pos.x), Z(o.pos.z), o === boss ? 13 : 7, 0, 7); c.fill(); c.stroke(); } c.save(); c.translate(W / 2, HH / 2); c.rotate(-S.yaw); c.fillStyle = '#ffe15a'; c.strokeStyle = '#5b3408'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, -22); c.lineTo(15, 17); c.lineTo(0, 8); c.lineTo(-15, 17); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   $('foe').hidden = !f; if (f) { if (foeShown !== f) { foeShown = f; $('foeN').textContent = f.name; } const s = `scaleX(${Math.max(0, f.hp) / f.max})`; $('foeH').style.transform = s; $('foeL').style.transform = s; }
 }
 
 // ---------- main loop ----------
 function step(rdt) {
   let dt = rdt; if (hitstop > 0) { hitstop -= rdt; dt *= .06; } else if (fx.slow > 0) { fx.slow -= rdt; dt *= .32; } now += dt; time.value = now;
-  if (playing) { updateHero(dt); for (const b of boars) b.update(dt); for (const b of squad) b.update(dt); boss.update(dt); stageT += dt; if (stage === 0 && kills >= 4) setStage(1); else if (stage === 1 && stageT > .5 && !squad.some(b => b.alive)) setStage(2); else if (stage === 2 && boss.gone && !boss.done && !ended && Math.hypot(S.pos.x - ARENA.x, S.pos.z - ARENA.z) < 9.5) { boss.spawn(); boss.done = 1; } else if (stage === 2 && auto && boss.gone && !boss.done && !nav.path.length) goTo(ARENA.x, ARENA.z - 5); }
-  else { hero.toward(P.idle, 10, dt); hero.update(dt, now); for (const b of boars) b.update(dt); }
+  if (playing) { updateHero(dt); for (const b of bears) b.update(dt); for (const b of squad) b.update(dt); boss.update(dt); stageT += dt; if (stage === 0 && kills >= 4) setStage(1); else if (stage === 1 && stageT > .5 && !squad.some(b => b.alive)) setStage(2); else if (stage === 2 && boss.gone && !boss.done && !ended && Math.hypot(S.pos.x - ARENA.x, S.pos.z - ARENA.z) < 9.5) { boss.spawn(); boss.done = 1; } else if (stage === 2 && auto && boss.gone && !boss.done && !nav.path.length) goTo(ARENA.x, ARENA.z - 5); }
+  else { hero.toward(P.idle, 10, dt); hero.update(dt, now); for (const b of bears) b.update(dt); }
   camera(dt, rdt); updateWorld(world, cam, playing ? S.pos : hero.root.position); fx.update(dt, cam, view.at); if (playing) hud(); drawNums(rdt); drawTags();
   mark.t -= rdt; mark.visible = mark.t > 0; mark.scale.setScalar(.6 + mark.t * 1.6); const t = nav.tgt; ring.visible = !!t?.alive && playing; if (t) { ring.position.set(t.pos.x, t.pos.y + .09, t.pos.z); ring.scale.setScalar(t.r * 1.5 + Math.sin(now * 6) * .04); }
   const pu = flora.uPush.value, L = [[S.pos, .9, S.h > .8 ? 0 : .8], ...foes().sort((a, b) => a.pos.distanceToSquared(S.pos) - b.pos.distanceToSquared(S.pos)).slice(0, 5).map(f => [f.pos, f.r + .5, f.y > 1 ? 0 : .85])]; pu.forEach((p, i) => L[i] ? p.set(L[i][0].x, L[i][0].z, L[i][1], L[i][2]) : p.set(0, 0, 1, 0));
@@ -270,13 +273,13 @@ $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); cancel
 
 async function boot() {
   const tick = async (p, s) => { $('load').style.transform = `scaleX(${p})`; if (s) $('goT').textContent = s; await new Promise(r => setTimeout(r, 30)); };
-  buildDock(); resize(); await tick(.1, 'กําลังปลูกทุ่งรวงทอง'); world = buildWorld(scene, renderer, { mobile }); buildNav();
+  buildDock(); resize(); await tick(.1, 'กําลังปลูกสวนดอกไม้'); world = buildWorld(scene, renderer, { mobile }); buildNav();
   await tick(.55, 'กําลังตีกระบี่'); hero = new Human(scene, heroSpec); squad = [0, 1, 2, 3].map(i => new Bandit(i, i)); await tick(.7, 'กําลังปลุกมังกรหยก'); beast = new Beast(scene); fx = new FX(scene, mobile);
-  boars = [[-8.4, -29.4], [10.6, -28.6], [11.6, -10.4], [15.4, -13], [-10, -8.6], [-14, -19], [-9.8, 11.6], [5.6, 14.4]].map(p => new Hog(...p));
+  bears = [[-2.8, -20.2, 'black'], [3.4, -17.6, 'black'], [.2, -13.2, 'brown'], [-2.6, -28.2, 'brown'], [9.6, -27.4, 'black'], [5.4, -5.8, 'black'], [-1.4, -7.4, 'black'], [-9.8, 12.4, 'brown'], [5.6, 14.4, 'black']].map(p => new Roamer(...p));
   await tick(.85, 'กําลังวาดแผนที่'); const hx = pathX(-23); hero.root.position.set(hx, H(hx, -23), -23); hero.root.updateMatrixWorld(true); hero.resetCloth(); view.first = 1; photograph();
   // draw every effect once so that the first skill does not stutter
   const hid = [...squad.map(b => b.h), beast, { show: v => { for (const o of [...fx.cres, ...fx.cracks.map(c => c.mesh), ...fx.waves.map(c => c.mesh), ...fx.warns.map(c => c.mesh), ...fx.goldTrails.map(c => c.mesh), fx.sw, fx.lo, fx.dg0, mark, ring]) o.visible = v; } }]; hid.forEach(h => h.show(true)); step(.016); draw(); hid.forEach(h => h.show(false)); step(.016); draw();
   await tick(1, 'เริ่มเล่น'); $('go').disabled = false; $('go').onclick = () => { startAudio(); playing = true; $('title').classList.add('off'); $('hud').hidden = false; reset(0); };
-  if (TEST) window.game = { step, draw, S, boss, fx, view, inp, nav, squad, boars, press, reset, setAuto, setStage, goTo, info: () => ({ ...renderer.info.render, pr: Q.pr, stage, now, kills }), canvas: $('view') }; else { last = performance.now(); raf = requestAnimationFrame(loop); }
+  if (TEST) window.game = { step, draw, S, boss, fx, view, inp, nav, squad, bears, press, reset, setAuto, setStage, goTo, info: () => ({ ...renderer.info.render, pr: Q.pr, stage, now, kills }), canvas: $('view') }; else { last = performance.now(); raf = requestAnimationFrame(loop); }
 }
 boot().catch(e => { console.error(e); $('goT').textContent = 'เปิดฉากไม่สําเร็จ'; $('how').textContent = 'เครื่องนี้อาจไม่รองรับกราฟิก 3D ลองเปิดด้วย Chrome หรือ Safari รุ่นล่าสุด'; });
